@@ -1,0 +1,100 @@
+{
+  "schemaVersion": 1,
+  "profiles": [
+    {
+      "name": "Example 1 - CRC-32 footer (256 KiB image, CRC-32 in the last 4 bytes, big-endian)",
+      "match": { "sizeMin": "0x40000", "sizeMax": "0x40000", "functionFilter": "", "magics": [] },
+      "mapping": [],
+      "defs": [
+        {
+          "name": "Image CRC-32",
+          "algo": { "kind": "crc", "width": 32, "poly": "0x04C11DB7", "init": "0xFFFFFFFF", "refIn": true, "refOut": true, "xorOut": "0xFFFFFFFF" },
+          "regions": [ { "mode": "file", "start": "0x0", "length": "0x3FFFC" } ],
+          "store": { "mode": "file", "offset": "0x3FFFC", "width": 32, "bigEndian": true },
+          "verify": "stored",
+          "constantTarget": "0x0",
+          "correct": "store",
+          "compensation": { "mode": "file", "offset": "0x0", "width": 32, "bigEndian": false },
+          "excludeStoreFromRegion": true,
+          "enabled": true
+        }
+      ]
+    },
+    {
+      "name": "Example 2 - 16-bit byte sum (128 KiB block, sum stored little-endian at the end)",
+      "match": { "sizeMin": "0x20000", "sizeMax": "0x20000", "functionFilter": "", "magics": [] },
+      "mapping": [],
+      "defs": [
+        {
+          "name": "Block sum-16",
+          "algo": { "kind": "sum", "width": 16, "wordWise": false, "bigEndian": false, "twosComplement": false },
+          "regions": [ { "mode": "file", "start": "0x0", "length": "0x1FFFE" } ],
+          "store": { "mode": "file", "offset": "0x1FFFE", "width": 16, "bigEndian": false },
+          "verify": "stored",
+          "constantTarget": "0x0",
+          "correct": "store",
+          "compensation": { "mode": "file", "offset": "0x0", "width": 16, "bigEndian": false },
+          "excludeStoreFromRegion": true,
+          "enabled": true
+        }
+      ]
+    },
+    {
+      "name": "Example 3 - checksum complement (192 KiB, 32-bit words sum to zero via a compensation word)",
+      "match": { "sizeMin": "0x30000", "sizeMax": "0x30000", "functionFilter": "", "magics": [] },
+      "mapping": [],
+      "defs": [
+        {
+          "name": "Sum-to-zero complement",
+          "algo": { "kind": "sum", "width": 32, "wordWise": true, "bigEndian": false, "twosComplement": false },
+          "regions": [ { "mode": "file", "start": "0x0", "length": "0x30000" } ],
+          "store": { "mode": "file", "offset": "0x100", "width": 32, "bigEndian": false },
+          "verify": "sumzero",
+          "constantTarget": "0x0",
+          "correct": "compensation",
+          "compensation": { "mode": "file", "offset": "0x100", "width": 32, "bigEndian": false },
+          "excludeStoreFromRegion": false,
+          "enabled": true
+        }
+      ]
+    },
+    {
+      "name": "Example 4 - self-checking CRC-32 (320 KiB, a patch word is solved so the CRC residue is 0)",
+      "match": { "sizeMin": "0x50000", "sizeMax": "0x50000", "functionFilter": "", "magics": [] },
+      "mapping": [],
+      "defs": [
+        {
+          "name": "CRC residue via patch word",
+          "algo": { "kind": "crc", "width": 32, "poly": "0x04C11DB7", "init": "0xFFFFFFFF", "refIn": true, "refOut": true, "xorOut": "0xFFFFFFFF" },
+          "regions": [ { "mode": "file", "start": "0x0", "length": "0x50000" } ],
+          "store": { "mode": "file", "offset": "0x200", "width": 32, "bigEndian": false },
+          "verify": "constant",
+          "constantTarget": "0x0",
+          "correct": "crcsolve",
+          "compensation": { "mode": "file", "offset": "0x200", "width": 32, "bigEndian": false },
+          "excludeStoreFromRegion": false,
+          "enabled": true
+        }
+      ]
+    },
+    {
+      "name": "Example 5 - memory-address mapping (512 KiB mapped at 0x80000000, CRC-32 footer)",
+      "match": { "sizeMin": "0x80000", "sizeMax": "0x80000", "functionFilter": "", "magics": [] },
+      "mapping": [ { "baseAddr": "0x80000000", "fileOff": "0x0", "size": "0x80000" } ],
+      "defs": [
+        {
+          "name": "Mapped image CRC-32",
+          "algo": { "kind": "crc", "width": 32, "poly": "0x04C11DB7", "init": "0xFFFFFFFF", "refIn": true, "refOut": true, "xorOut": "0xFFFFFFFF" },
+          "regions": [ { "mode": "memory", "start": "0x80000000", "length": "0x7FFFC" } ],
+          "store": { "mode": "memory", "offset": "0x8007FFFC", "width": 32, "bigEndian": true },
+          "verify": "stored",
+          "constantTarget": "0x0",
+          "correct": "store",
+          "compensation": { "mode": "file", "offset": "0x0", "width": 32, "bigEndian": false },
+          "excludeStoreFromRegion": true,
+          "enabled": true
+        }
+      ]
+    }
+  ]
+}
